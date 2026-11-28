@@ -13,6 +13,10 @@ tasks.named('wrapper', Wrapper).configure {
 version = mod_version
 group = mod_group_id
 
+def gameTestDirectory = providers.gradleProperty('showercore.gameTestDirectory').orElse('run')
+def hotBathJar = providers.gradleProperty('showercore.hotBathJar')
+        .orElse("../hotBath/build/libs/hotbath-${minecraft_version}-${hotbath_version}.jar")
+
 repositories {
     mavenLocal()
     maven {
@@ -63,6 +67,7 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
+            gameDirectory = project.file(gameTestDirectory.get())
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -110,7 +115,11 @@ tasks.matching { it.name in ['prepareGameTestServerRun', 'prepareRunGameTestServ
     doLast {
         copy {
             from file('src/main/resources/gameteststructures')
-            into file('run/gameteststructures')
+            into file("${gameTestDirectory.get()}/gameteststructures")
+        }
+        copy {
+            from file('src/testFixtures/resources')
+            into file("${gameTestDirectory.get()}/world/datapacks/showercore-test-fixtures")
         }
     }
 }
@@ -124,9 +133,8 @@ configurations {
 }
 
 dependencies {
-    implementation fileTree(dir: 'libs', include: ['*.jar'])
-    // Use local hotBath jar file
-    implementation files("../hotBath/build/libs/hotbath-${minecraft_version}-${hotbath_version}.jar")
+    implementation fileTree(dir: 'libs', include: ['*.jar'], exclude: ['hotbath-*.jar'])
+    implementation files(hotBathJar.get())
     // Example of adding a dependency.
     // implementation 'com.some:library:1.0.0'
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'

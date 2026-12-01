@@ -453,3 +453,9 @@
   - [ ] 在 `showercore-common.toml` 的 `rubber_duck_destroy_fluids` 列表中添加 `minecraft:water`（仅用于测试）。
   - [ ] 重启游戏。
   - [ ] **预期结果**：将小黄鸭放入水中时，它也会被销毁（模拟强酸或其他危险液体）。
+
+### Forge 1.20.1 发布包验证
+
+- [ ] 构建正式发布 JAR，并运行 `verifyReleaseMixins`。该检查在 `check` 中执行，读取重混淆后的包，核对浴池移动所需的映射。
+- [ ] 在独立的正式 Forge 客户端中加载候选 JAR 和对应版本的 Hot Bath，进入测试世界，在装满水的浴池内移动。记录两个 JAR 的 SHA-256、Forge 版本和实际结果。测试辅助模组不得提供 Shower Core 的映射或修改浴池行为。
+- [ ] 两个平台上传客户端测试通过的同一个文件。上传后执行 `python tools/verify_release_downloads.py <验收时的SHA-256> <文件名> <Modrinth版本ID> <CurseForge文件ID>`，并确认两个版本页面均可公开访问，再通知玩家升级。

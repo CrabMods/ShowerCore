@@ -17,6 +17,13 @@ plugins {
 apply plugin: 'org.spongepowered.mixin'
 mixin { add sourceSets.main, 'mixins.showercore.refmap.json' }
 
+// Mixin's annotation processor emits one map covering every main-source mixin.
+tasks.named('compileJava', JavaCompile) {
+    options.incremental = false
+    outputs.file(layout.buildDirectory.file('tmp/compileJava/compileJava-refmap.json'))
+    outputs.file(layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg'))
+}
+
 version = mod_version
 group = mod_group_id
 
@@ -239,6 +246,48 @@ tasks.named('jar', Jar).configure {
 
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'
+}
+
+// MixinGradle reads the annotation processor's shadow-field mappings in this task.
+tasks.matching { it.name == 'configureReobfTaskForReobfJar' }.configureEach {
+    dependsOn tasks.named('compileJava')
+}
+
+// Check the exact archive Forge loads, after reobfuscation.
+def releaseJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+def verifyReleaseMixins = tasks.register('verifyReleaseMixins') {
+    group = 'verification'
+    dependsOn 'reobfJar'
+    inputs.file(releaseJar)
+    doLast {
+        new java.util.jar.JarFile(releaseJar.get().asFile).withCloseable { archive ->
+            def readJson = { String name ->
+                def entry = archive.getJarEntry(name)
+                if (entry == null) throw new GradleException("Missing ${name} in ${archive.name}")
+                archive.getInputStream(entry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+            }
+            def configs = archive.manifest.mainAttributes.getValue('MixinConfigs')?.tokenize(',')
+            if (!configs?.collect { it.trim() }?.contains('mixins.showercore.json')) {
+                throw new GradleException('Release JAR does not declare the Shower Core Mixin config')
+            }
+            configs.each { configName ->
+                def config = readJson(configName.trim())
+                def mappings = readJson(config.refmap).mappings
+                if (!mappings) throw new GradleException("Empty Mixin mappings in ${config.refmap}")
+                if (configName.trim() == 'mixins.showercore.json') {
+                    def travel = mappings['mod/crabmod/showercore/mixin/PoolLivingFluidMixin']
+                    if (!travel?.get('travel')?.contains('m_7023_(') ||
+                        !travel?.get('Lnet/minecraft/world/level/Level;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;')?.contains('m_6425_(')) {
+                        throw new GradleException('Release JAR is missing the Forge mappings for the pool travel redirect')
+                    }
+                }
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn verifyReleaseMixins }
+tasks.withType(org.gradle.api.publish.maven.tasks.AbstractPublishToMaven).configureEach {
+    dependsOn verifyReleaseMixins
 }
 
 // However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:

@@ -1,12 +1,13 @@
 {
   "homepage": "https://github.com/CrabMods/ShowerCore",
   "promos": {
-    "1.20.1-latest": "1.20.1-1.2.0",
-    "1.20.1-recommended": "1.20.1-1.2.0",
+    "1.20.1-latest": "1.20.1-1.2.2",
+    "1.20.1-recommended": "1.20.1-1.2.2",
     "1.21.1-latest": "1.21.1-1.2.0",
     "1.21.1-recommended": "1.21.1-1.2.0"
   },
   "1.20.1": {
+    "1.20.1-1.2.2": "Fixes the Forge startup crash reported in #61 and #62 by packaging the pool movement Mixin mappings.",
     "1.0.0": {
       "changes": "Initial release for 1.20.1",
       "url": "https://github.com/CrabMods/ShowerCore"
